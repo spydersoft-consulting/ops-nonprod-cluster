@@ -15,12 +15,22 @@ spec:
       engineVersion: v2
       data:
         Database__ConnectionString: "Host=homelens-data-postgres;Database=homelens;Username={{ .db_user }};Password={{ .db_password }}"
+        Admin__Oidc__ClientId: "{{ .client_id }}"
+        Admin__Oidc__ClientSecret: "{{ .client_secret }}"
         HOMELENS_MASTER_KEY: "{{ .master_key }}"
         # Where the household is stays out of this repository.
         Plugins__Settings__weather__Latitude: "{{ .latitude }}"
         Plugins__Settings__weather__Longitude: "{{ .longitude }}"
         Plugins__Settings__weather__LocationName: "{{ .location_name }}"
   data:
+  - secretKey: client_id
+    remoteRef:
+      key: secrets-k8/homelens/test/auth
+      property: client_id
+  - secretKey: client_secret
+    remoteRef:
+      key: secrets-k8/homelens/test/auth
+      property: client_secret
   - secretKey: db_user
     remoteRef:
       key: secrets-k8/homelens/test/postgres

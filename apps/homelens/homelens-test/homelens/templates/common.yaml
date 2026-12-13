@@ -73,6 +73,10 @@ spec:
         - name: cr-spydersoft-github
       containers: 
         - env:
+          - name: Admin__Oidc__Authority
+            value: https://auth.mattgerega.net
+          - name: Admin__Oidc__Scopes
+            value: roles
           - name: Database__Provider
             value: postgres
           - name: Telemetry__Log__Otlp__Endpoint
