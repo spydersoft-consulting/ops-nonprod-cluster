@@ -1,0 +1,177 @@
+---
+# Source: homelens/templates/common.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: homelens-app
+  labels:
+    app.kubernetes.io/instance: homelens-app
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelens-app
+    app.kubernetes.io/service: homelens-app
+    app.kubernetes.io/version: 0.0.1-beta.5
+    helm.sh/chart: homelens-0.0.1-beta.5
+  namespace: homelens-test
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: homelens-app
+    app.kubernetes.io/name: homelens-app
+
+
+
+
+  
+
+---
+# Source: homelens/templates/common.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homelens-app
+  labels:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: homelens-app
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelens-app
+    app.kubernetes.io/version: 0.0.1-beta.5
+    helm.sh/chart: homelens-0.0.1-beta.5
+  namespace: homelens-test
+spec:
+  revisionHistoryLimit: 1
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: main
+      app.kubernetes.io/name: homelens-app
+      app.kubernetes.io/instance: homelens-app
+  template:
+    metadata:
+      labels: 
+        app.kubernetes.io/controller: main
+        app.kubernetes.io/instance: homelens-app
+        app.kubernetes.io/name: homelens-app
+    spec: 
+      enableServiceLinks: false
+      serviceAccountName: default
+      automountServiceAccountToken: true
+      securityContext: 
+        fsGroup: 1654
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      dnsPolicy: ClusterFirst
+      imagePullSecrets: 
+        - name: cr-spydersoft-github
+      containers: 
+        - env:
+          - name: Database__Provider
+            value: postgres
+          - name: Telemetry__Log__Otlp__Endpoint
+            value: http://nonproduction-grafana-alloy.grafana.svc.cluster.local:4317
+          - name: Telemetry__Log__Type
+            value: otlp
+          - name: Telemetry__Metrics__Otlp__Endpoint
+            value: http://nonproduction-grafana-alloy.grafana.svc.cluster.local:4317
+          - name: Telemetry__Metrics__Type
+            value: otlp
+          - name: Telemetry__ServiceName
+            value: homelens-test
+          - name: Telemetry__Trace__Otlp__Endpoint
+            value: http://nonproduction-grafana-alloy.grafana.svc.cluster.local:4317
+          - name: Telemetry__Trace__Type
+            value: otlp
+          envFrom:
+          - secretRef:
+              name: homelens-secrets
+          image: ghcr.io/spydersoft-consulting/homelens:0.0.1-beta.5
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /livez
+              port: 8080
+            periodSeconds: 10
+          name: main
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+          startupProbe:
+            failureThreshold: 36
+            httpGet:
+              path: /livez
+              port: 8080
+            periodSeconds: 5
+
+
+  
+
+---
+# Source: homelens/templates/common.yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: homelens-app
+  labels:
+    app.kubernetes.io/instance: homelens-app
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelens-app
+    app.kubernetes.io/version: 0.0.1-beta.5
+    helm.sh/chart: homelens-0.0.1-beta.5
+  namespace: homelens-test
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: main
+      namespace: envoy-gateway-system
+  hostnames:
+    - "homelens.mattgerega.net"
+  rules:
+    -
+      backendRefs:
+            
+      - group: ""
+        kind: Service
+        name: homelens-app
+        namespace: homelens-test
+        port: 80
+        weight: 1
+      matches:
+        - path:
+            type: Exact
+            value: /api/events
+      timeouts:
+        request: 0s
+    -
+      backendRefs:
+            
+      - group: ""
+        kind: Service
+        name: homelens-app
+        namespace: homelens-test
+        port: 80
+        weight: 1
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+
+
+
+
+

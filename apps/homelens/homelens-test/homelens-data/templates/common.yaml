@@ -1,0 +1,124 @@
+---
+# Source: homelens-data/templates/common.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: homelens-data
+  labels:
+    app.kubernetes.io/instance: homelens-data
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelens-data
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: homelens-data-0.1.0
+  annotations:
+    helm.sh/resource-policy: keep
+  namespace: homelens-test
+spec:
+  accessModes:
+    - "ReadWriteMany"
+  resources:
+    requests:
+      storage: "5Gi"
+  storageClassName: "nfs-client"
+
+
+
+
+
+
+---
+# Source: homelens-data/templates/common.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: homelens-data-postgres
+  labels:
+    app.kubernetes.io/instance: homelens-data
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelens-data
+    app.kubernetes.io/service: homelens-data-postgres
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: homelens-data-0.1.0
+  namespace: homelens-test
+spec:
+  type: ClusterIP
+  ports:
+    - port: 5432
+      targetPort: 5432
+      protocol: TCP
+      name: postgres
+  selector:
+    app.kubernetes.io/controller: postgres
+    app.kubernetes.io/instance: homelens-data
+    app.kubernetes.io/name: homelens-data
+
+
+
+
+
+
+
+
+---
+# Source: homelens-data/templates/common.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homelens-data-postgres
+  labels:
+    app.kubernetes.io/controller: postgres
+    app.kubernetes.io/instance: homelens-data
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelens-data
+    app.kubernetes.io/version: 0.0.0
+    helm.sh/chart: homelens-data-0.1.0
+  namespace: homelens-test
+spec:
+  revisionHistoryLimit: 1
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: postgres
+      app.kubernetes.io/name: homelens-data
+      app.kubernetes.io/instance: homelens-data
+  template:
+    metadata:
+      annotations: 
+        linkerd.io/inject: disabled
+      labels: 
+        app.kubernetes.io/controller: postgres
+        app.kubernetes.io/instance: homelens-data
+        app.kubernetes.io/name: homelens-data
+    spec: 
+      enableServiceLinks: false
+      serviceAccountName: default
+      automountServiceAccountToken: true
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      dnsPolicy: ClusterFirst
+      containers: 
+        - env:
+          - name: POSTGRES_DB
+            value: homelens
+          - name: PGDATA
+            value: /var/lib/postgresql/data/pgdata
+          envFrom:
+          - secretRef:
+              name: postgres-secrets
+          image: postgres:17
+          imagePullPolicy: IfNotPresent
+          name: main
+          volumeMounts:
+          - mountPath: /var/lib/postgresql/data
+            name: postgres-data
+      volumes: 
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: homelens-data
+
+
+  
+
