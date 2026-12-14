@@ -1,5 +1,33 @@
 ---
 # Source: homelens/templates/common.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: homelens-app
+  labels:
+    app.kubernetes.io/instance: homelens-app
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelens-app
+    app.kubernetes.io/version: 0.0.1-beta.26
+    helm.sh/chart: homelens-0.0.1-beta.26
+  annotations:
+    helm.sh/resource-policy: keep
+  namespace: homelens-test
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "1Gi"
+  storageClassName: "nfs-client"
+
+
+
+
+
+
+---
+# Source: homelens/templates/common.yaml
 apiVersion: v1
 kind: Service
 metadata:
@@ -120,6 +148,13 @@ spec:
               path: /livez
               port: 8080
             periodSeconds: 5
+          volumeMounts:
+          - mountPath: /data
+            name: data
+      volumes: 
+        - name: data
+          persistentVolumeClaim:
+            claimName: homelens-app
 
 
   
