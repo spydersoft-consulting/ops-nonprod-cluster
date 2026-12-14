@@ -8,8 +8,8 @@ metadata:
     app.kubernetes.io/instance: homelens-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: homelens-app
-    app.kubernetes.io/version: 0.0.1-beta.38
-    helm.sh/chart: homelens-0.0.1-beta.38
+    app.kubernetes.io/version: 0.0.1-beta.39
+    helm.sh/chart: homelens-0.0.1-beta.39
   annotations:
     helm.sh/resource-policy: keep
   namespace: homelens-test
@@ -37,8 +37,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: homelens-app
     app.kubernetes.io/service: homelens-app
-    app.kubernetes.io/version: 0.0.1-beta.38
-    helm.sh/chart: homelens-0.0.1-beta.38
+    app.kubernetes.io/version: 0.0.1-beta.39
+    helm.sh/chart: homelens-0.0.1-beta.39
   namespace: homelens-test
 spec:
   type: ClusterIP
@@ -68,8 +68,8 @@ metadata:
     app.kubernetes.io/instance: homelens-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: homelens-app
-    app.kubernetes.io/version: 0.0.1-beta.38
-    helm.sh/chart: homelens-0.0.1-beta.38
+    app.kubernetes.io/version: 0.0.1-beta.39
+    helm.sh/chart: homelens-0.0.1-beta.39
   namespace: homelens-test
 spec:
   revisionHistoryLimit: 1
@@ -124,7 +124,7 @@ spec:
           envFrom:
           - secretRef:
               name: homelens-secrets
-          image: ghcr.io/spydersoft-consulting/homelens:0.0.1-beta.38
+          image: ghcr.io/spydersoft-consulting/homelens:0.0.1-beta.39
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -169,8 +169,8 @@ metadata:
     app.kubernetes.io/instance: homelens-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: homelens-app
-    app.kubernetes.io/version: 0.0.1-beta.38
-    helm.sh/chart: homelens-0.0.1-beta.38
+    app.kubernetes.io/version: 0.0.1-beta.39
+    helm.sh/chart: homelens-0.0.1-beta.39
   namespace: homelens-test
 spec:
   parentRefs:
