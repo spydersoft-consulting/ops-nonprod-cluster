@@ -8,8 +8,8 @@ metadata:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 data:
   MarketData__Providers__0: alpaca
@@ -33,8 +33,8 @@ metadata:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 data:
   Auth__Authority: https://auth.mattgerega.net
@@ -53,8 +53,8 @@ metadata:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 data:
   Telemetry__ActivitySourceName: SwingTrade.Web.Test.Activity
@@ -68,42 +68,14 @@ data:
 apiVersion: v1
 kind: Service
 metadata:
-  name: swing-trade-app-web
-  labels:
-    app.kubernetes.io/instance: swing-trade-app
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/service: swing-trade-app-web
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
-  namespace: swing-trade-test
-spec:
-  type: ClusterIP
-  ports:
-    - port: 80
-      targetPort: 8080
-      protocol: TCP
-      name: http
-  selector:
-    app.kubernetes.io/controller: web
-    app.kubernetes.io/instance: swing-trade-app
-    app.kubernetes.io/name: swing-trade-app
-
-  
-
----
-# Source: swing-trade/templates/common.yaml
-apiVersion: v1
-kind: Service
-metadata:
   name: swing-trade-app-api
   labels:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
     app.kubernetes.io/service: swing-trade-app-api
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 spec:
   type: ClusterIP
@@ -114,6 +86,34 @@ spec:
       name: http
   selector:
     app.kubernetes.io/controller: api
+    app.kubernetes.io/instance: swing-trade-app
+    app.kubernetes.io/name: swing-trade-app
+
+  
+
+---
+# Source: swing-trade/templates/common.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: swing-trade-app-web
+  labels:
+    app.kubernetes.io/instance: swing-trade-app
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: swing-trade-app
+    app.kubernetes.io/service: swing-trade-app-web
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
+  namespace: swing-trade-test
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/controller: web
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/name: swing-trade-app
 
@@ -133,8 +133,8 @@ metadata:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 spec:
   revisionHistoryLimit: 1
@@ -172,7 +172,7 @@ spec:
               name: swing-trade-app-common
           - configMapRef:
               name: swing-trade-app-api
-          image: ghcr.io/spydersoft-consulting/swing-trade-api:1.0.1-beta.1
+          image: ghcr.io/spydersoft-consulting/swing-trade-api:1.0.1-beta.3
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -213,8 +213,8 @@ metadata:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 spec:
   revisionHistoryLimit: 1
@@ -255,7 +255,7 @@ spec:
               name: swing-trade-app-common
           - configMapRef:
               name: swing-trade-app-web
-          image: ghcr.io/spydersoft-consulting/swing-trade-web:1.0.1-beta.1
+          image: ghcr.io/spydersoft-consulting/swing-trade-web:1.0.1-beta.3
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -291,8 +291,8 @@ metadata:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 spec:
   parentRefs:
@@ -330,8 +330,8 @@ metadata:
     app.kubernetes.io/instance: swing-trade-app
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: swing-trade-app
-    app.kubernetes.io/version: 1.0.1-beta.1
-    helm.sh/chart: swing-trade-1.0.1-beta.1
+    app.kubernetes.io/version: 1.0.1-beta.3
+    helm.sh/chart: swing-trade-1.0.1-beta.3
   namespace: swing-trade-test
 spec:
   parentRefs:
