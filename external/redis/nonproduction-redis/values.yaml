@@ -1,45 +1,76 @@
-serviceAccount:
-  automount: false
-  name: nonproduction-redis-master
-  create: true
+service:
+  main:
+    controller: main
+    annotations:
+      metrics.spydersoft.io/scrape: "true"
+      config.linkerd.io/opaque-ports: "6379"
+      metrics.spydersoft.io/path: /metrics
+      metrics.spydersoft.io/port: "9121"
+    primary: true
+    ports:
+      metrics:
+        enabled: true
+        targetPort: 9121
+        protocol: TCP
+        port: 9121
+      redis:
+        port: 6379
+        primary: true
+        targetPort: 6379
+        enabled: true
+        protocol: TCP
+    type: ClusterIP
+  headless:
+    controller: main
+    type: ClusterIP
+    enabled: true
+    ports:
+      redis:
+        enabled: true
+        targetPort: 6379
+        protocol: TCP
+        port: 6379
+    clusterIP: None
 environment: nonproduction
-persistence:
-  data:
-    enabled: true
-    size: 8Gi
-    accessMode: ReadWriteOnce
-    advancedMounts:
-      main:
-        init-permissions:
-        - path: /data
-          readOnly: false
-        main:
-        - path: /data
-          readOnly: false
-    type: persistentVolumeClaim
-    storageClass: nfs-client
-    retain: true
-  redis-config:
-    advancedMounts:
-      main:
-        main:
-        - path: /etc/redis
-          readOnly: true
-    identifier: redis-config
-    type: configMap
-    enabled: true
-controllers:
+podDisruptionBudget:
   main:
     enabled: true
+    maxUnavailable: 1
+    controller: main
+networkPolicies:
+  main:
+    enabled: true
+    policyTypes:
+    - Ingress
+    - Egress
+    controller: main
+    rules:
+      egress:
+      - to: []
+      ingress:
+      - ports:
+        - port: 6379
+          protocol: TCP
+        from: []
+      - ports:
+        - port: 4143
+          protocol: TCP
+        from: []
+controllers:
+  main:
     initContainers:
       init-permissions:
+        resources:
+          limits:
+            cpu: 20m
+            memory: 20Mi
+          requests:
+            cpu: 10m
+            memory: 10Mi
         image:
-          repository: busybox
-          pullPolicy: IfNotPresent
           tag: 1.36
-        securityContext:
-          runAsGroup: 0
-          runAsUser: 0
+          pullPolicy: IfNotPresent
+          repository: busybox
         command:
         - /bin/sh
         - -c
@@ -47,24 +78,60 @@ controllers:
           mkdir -p /data/appendonlydir
           chown -R 1001:1001 /data
           chmod -R 755 /data
-        resources:
-          limits:
-            memory: 20Mi
-            cpu: 20m
-          requests:
-            memory: 10Mi
-            cpu: 10m
-    revisionHistoryLimit: 3
-    type: statefulset
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
     replicas: 1
+    enabled: true
     containers:
-      redis-exporter:
-        image:
-          repository: oliver006/redis_exporter
-          pullPolicy: IfNotPresent
-          tag: v1.62.0
+      main:
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              initialDelaySeconds: 0
+              exec:
+                command:
+                - /bin/bash
+                - -c
+                - redis-cli -h localhost -p 6379 -a $REDIS_PASSWORD ping
+              failureThreshold: 30
+              timeoutSeconds: 1
+              periodSeconds: 5
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              initialDelaySeconds: 20
+              exec:
+                command:
+                - /bin/bash
+                - -c
+                - redis-cli -h localhost -p 6379 -a $REDIS_PASSWORD ping
+              failureThreshold: 5
+              successThreshold: 1
+              timeoutSeconds: 6
+              periodSeconds: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              initialDelaySeconds: 20
+              exec:
+                command:
+                - /bin/bash
+                - -c
+                - redis-cli -h localhost -p 6379 -a $REDIS_PASSWORD ping
+              failureThreshold: 5
+              successThreshold: 1
+              timeoutSeconds: 2
+              periodSeconds: 5
+        securityContext:
+          readOnlyRootFilesystem: false
+          allowPrivilegeEscalation: false
         env:
-          REDIS_ADDR: redis://localhost:6379
+          TZ: UTC
           REDIS_PASSWORD:
             valueFrom:
               secretKeyRef:
@@ -72,61 +139,11 @@ controllers:
                 name: redis-secrets
         resources:
           limits:
-            memory: 50Mi
-            cpu: 50m
+            cpu: 100m
+            memory: 200Mi
           requests:
-            memory: 25Mi
-            cpu: 25m
-      main:
-        image:
-          repository: redis/redis-stack-server
-          pullPolicy: IfNotPresent
-          tag: 7.4.0-v8
-        securityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: false
-        probes:
-          startup:
-            enabled: true
-            custom: true
-            spec:
-              timeoutSeconds: 1
-              periodSeconds: 5
-              initialDelaySeconds: 0
-              failureThreshold: 30
-              exec:
-                command:
-                - /bin/bash
-                - -c
-                - redis-cli -h localhost -p 6379 -a $REDIS_PASSWORD ping
-          liveness:
-            enabled: true
-            custom: true
-            spec:
-              timeoutSeconds: 6
-              periodSeconds: 5
-              successThreshold: 1
-              failureThreshold: 5
-              initialDelaySeconds: 20
-              exec:
-                command:
-                - /bin/bash
-                - -c
-                - redis-cli -h localhost -p 6379 -a $REDIS_PASSWORD ping
-          readiness:
-            enabled: true
-            custom: true
-            spec:
-              timeoutSeconds: 2
-              periodSeconds: 5
-              successThreshold: 1
-              failureThreshold: 5
-              initialDelaySeconds: 20
-              exec:
-                command:
-                - /bin/bash
-                - -c
-                - redis-cli -h localhost -p 6379 -a $REDIS_PASSWORD ping
+            cpu: 50m
+            memory: 100Mi
         command:
         - /bin/sh
         - -c
@@ -135,64 +152,42 @@ controllers:
           exec redis-server /etc/redis/redis.conf \
             --requirepass "$REDIS_PASSWORD" \
             --masterauth "$REDIS_PASSWORD"
+        image:
+          tag: 7.4.0-v8
+          pullPolicy: IfNotPresent
+          repository: redis/redis-stack-server
+      redis-exporter:
         resources:
           limits:
-            memory: 200Mi
-            cpu: 100m
-          requests:
-            memory: 100Mi
             cpu: 50m
+            memory: 50Mi
+          requests:
+            cpu: 25m
+            memory: 25Mi
+        image:
+          tag: v1.62.0
+          pullPolicy: IfNotPresent
+          repository: oliver006/redis_exporter
         env:
-          TZ: UTC
+          REDIS_ADDR: redis://localhost:6379
           REDIS_PASSWORD:
             valueFrom:
               secretKeyRef:
                 key: redis-password
                 name: redis-secrets
+    revisionHistoryLimit: 3
     pod:
       securityContext:
-        fsGroupChangePolicy: Always
         fsGroup: 1001
-podDisruptionBudget:
-  main:
-    maxUnavailable: 1
-    controller: main
-    enabled: true
-service:
-  headless:
-    enabled: true
-    clusterIP: None
-    ports:
-      redis:
-        protocol: TCP
-        targetPort: 6379
-        port: 6379
-        enabled: true
-    type: ClusterIP
-    controller: main
-  main:
-    ports:
-      metrics:
-        protocol: TCP
-        targetPort: 9121
-        port: 9121
-        enabled: true
-      redis:
-        enabled: true
-        port: 6379
-        protocol: TCP
-        primary: true
-        targetPort: 6379
-    type: ClusterIP
-    primary: true
-    controller: main
-    annotations:
-      config.linkerd.io/opaque-ports: "6379"
-      metrics.spydersoft.io/port: "9121"
-      metrics.spydersoft.io/path: /metrics
-      metrics.spydersoft.io/scrape: "true"
+        fsGroupChangePolicy: Always
+    type: statefulset
+serviceAccount:
+  create: true
+  automount: false
+  name: nonproduction-redis-master
 configMaps:
   redis-config:
+    enabled: true
     data:
       redis.conf: |
         # Network
@@ -217,24 +212,29 @@ configMaps:
         loadmodule /opt/redis-stack/lib/redistimeseries.so
         loadmodule /opt/redis-stack/lib/rejson.so
         loadmodule /opt/redis-stack/lib/redisbloom.so
+persistence:
+  data:
+    type: persistentVolumeClaim
     enabled: true
-networkPolicies:
-  main:
-    rules:
-      egress:
-      - to: []
-      ingress:
-      - ports:
-        - protocol: TCP
-          port: 6379
-        from: []
-      - ports:
-        - protocol: TCP
-          port: 4143
-        from: []
-    policyTypes:
-    - Ingress
-    - Egress
-    controller: main
+    storageClass: nfs-client
+    advancedMounts:
+      main:
+        main:
+        - path: /data
+          readOnly: false
+        init-permissions:
+        - path: /data
+          readOnly: false
+    retain: true
+    size: 8Gi
+    accessMode: ReadWriteOnce
+  redis-config:
     enabled: true
+    type: configMap
+    advancedMounts:
+      main:
+        main:
+        - path: /etc/redis
+          readOnly: true
+    identifier: redis-config
 
